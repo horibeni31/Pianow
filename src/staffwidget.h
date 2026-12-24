@@ -26,7 +26,14 @@ private slots:
   void onMidiEvent(const MidiMessage &message);
 
 private:
-  void drawNote(const Note &n, QPainter &painter, double x, const QColor &color);
+  // accidentalShift moves the accidental further left of the note.
+  void drawNote(const Note &n, QPainter &painter, double x, const QColor &color,
+                double accidentalShift = 0);
+  // Draws the stem shared by all notes between two steps.
+  void drawStem(int low, int high, QPainter &painter, double x,
+                const QColor &color);
+  // Draws the fixed notes as one chord.
+  void drawFixNotes(QPainter &painter, double x);
   // Vertical center of a note, in the widget's coordinates.
   double noteY(int step) const;
 

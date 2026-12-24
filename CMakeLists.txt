@@ -17,6 +17,10 @@ endif()
 find_package(Qt5 COMPONENTS Widgets REQUIRED)
 
 add_executable(Pianow
+  src/chord.cpp
+  src/chord.h
+  src/chordidentification.cpp
+  src/chordidentification.h
   src/settings.cpp
   src/settings.h
   src/settingsdialog.cpp

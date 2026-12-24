@@ -67,11 +67,25 @@
        </spacer>
       </item>
       <item>
-       <widget class="QLabel" name="lblTitle">
-        <property name="text">
-         <string>Pianow</string>
-        </property>
-       </widget>
+       <layout class="QHBoxLayout" name="titleLayout">
+        <item>
+         <widget class="QLabel" name="lblTitle">
+          <property name="text">
+           <string>Pianow</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QLabel" name="lblChord">
+          <property name="text">
+           <string/>
+          </property>
+          <property name="alignment">
+           <set>Qt::AlignRight|Qt::AlignVCenter</set>
+          </property>
+         </widget>
+        </item>
+       </layout>
       </item>
       <item>
        <widget class="QLabel" name="lblStatus">
@@ -107,7 +121,14 @@
         <item>
          <widget class="QPushButton" name="btnStart">
           <property name="text">
-           <string>Start practice</string>
+           <string>Practice notes</string>
+          </property>
+         </widget>
+        </item>
+        <item>
+         <widget class="QPushButton" name="btnChords">
+          <property name="text">
+           <string>Practice chords</string>
           </property>
          </widget>
         </item>

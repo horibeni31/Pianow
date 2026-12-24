@@ -13,7 +13,7 @@ QLabel#lblTitle {
 QLabel#lblStatus, QLabel#lblHint, QLabel#lblErrorCaption, QLabel#lblPassedCaption {
     color: #A6A8B0;
 }
-QLabel#lblGoal {
+QLabel#lblGoal, QLabel#lblChord {
     font-size: 40px;
     font-weight: 600;
 }
