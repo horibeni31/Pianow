@@ -1,16 +1,25 @@
-
 #include "src/mainwindow.h"
-#include "midimessage.h"
+#include "src/midicontroller.h"
+#include "src/midimessage.h"
+#include "src/theme.h"
 #include <QApplication>
-#include <cstddef>
 #include <cstdlib>
 #include <ctime>
-#include <iostream>
-Q_DECLARE_METATYPE(MidiMessage);
+
 int main(int argc, char *argv[]) {
+  QApplication::setAttribute(Qt::AA_EnableHighDpiScaling);
+  QApplication::setAttribute(Qt::AA_UseHighDpiPixmaps);
   QApplication app(argc, argv);
-qRegisterMetaType<MidiMessage>();
+  QApplication::setOrganizationName("Pianow");
+  QApplication::setApplicationName("Pianow");
+  qRegisterMetaType<MidiMessage>();
   srand(time(NULL));
+  Theme::apply(app);
+
+  // Stop MIDI input while the application still exists.
+  QObject::connect(&app, &QApplication::aboutToQuit,
+                   [] { MidiController::GetInstance()->Disconnect(); });
+
   MainWindow mainWindow;
   mainWindow.show();
   return app.exec();

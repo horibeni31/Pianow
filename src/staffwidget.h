@@ -1,15 +1,15 @@
 #ifndef STAFF_H
 #define STAFF_H
 #include "src/midimessage.h"
-#include <qnamespace.h>
+#include <QImage>
+#include <QWidget>
+#include <vector>
+
 namespace Ui {
 class StaffWidget;
 }
-#include <QWidget>
-#include <qimage.h>
-#include <qobjectdefs.h>
-#include <qpainter.h>
-#include <vector>
+
+// A grand staff tall enough for all 88 keys.
 class StaffWidget : public QWidget {
   Q_OBJECT
 public:
@@ -21,21 +21,21 @@ public:
 
 protected:
   void paintEvent(QPaintEvent *event) override;
-  void resizeEvent(QResizeEvent *event) override;
-  void drawNote(Note n, QPainter &painter,Qt::GlobalColor color = Qt::black);
+
 private slots:
   void onMidiEvent(const MidiMessage &message);
 
 private:
-  int _gap;
-  int _staffHeight;
+  void drawNote(const Note &n, QPainter &painter, double x, const QColor &color);
+  // Vertical center of a note, in the widget's coordinates.
+  double noteY(int step) const;
+
+  double _gap = 0; // distance between two staff lines
 
   QImage treble;
   QImage bass;
   std::vector<Note> pressedNotes;
   std::vector<Note> fixNotes;
-
-  QImage image;
   Ui::StaffWidget *_ui;
 };
 #endif

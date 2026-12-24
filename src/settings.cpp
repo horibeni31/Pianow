@@ -1,24 +1,17 @@
 #include "src/settings.h"
-#include <new>
-Settings* Settings::_instance;
-Settings::Settings()
-{
+#include <QSettings>
 
-}
-Settings* Settings::getInstance()
-{
+static const char *const MIDI_DEVICE_KEY = "midiDevice";
 
-    if(!_instance)
-        _instance = new Settings();
-    return _instance;
-    
+Settings *Settings::getInstance() {
+  static Settings instance;
+  return &instance;
 }
-void Settings::setMidiDevice(const std::string& midiDevice)
-{
 
-    _midiDevice = midiDevice;
+void Settings::setMidiDevice(const std::string &device) {
+  QSettings().setValue(MIDI_DEVICE_KEY, QString::fromStdString(device));
 }
-const std::string& Settings::midiDevice() const
-{
-    return _midiDevice;
+
+std::string Settings::midiDevice() const {
+  return QSettings().value(MIDI_DEVICE_KEY).toString().toStdString();
 }

@@ -1,65 +1,104 @@
 #include "src/midicontroller.h"
-#include "src/midimessage.h"
-#include <algorithm>
 #include <iostream>
-#include <qpushbutton.h>
-#include <queue>
-#include <RtMidi.h>
-#include <sys/types.h>
-#include <vector>
+#include <regex>
 
-MidiController *MidiController::_instance;
+namespace {
+// RtMidi appends port numbers to names ("Piano:Piano MIDI 1 24:0" with ALSA,
+// "Piano 1" on Windows). They can change when a device is plugged in again.
+std::string withoutPortNumber(const std::string &name) {
+  return std::regex_replace(name, std::regex("\\s\\d+(:\\d+)?$"), "");
+}
+} // namespace
 
 MidiController *MidiController::GetInstance() {
-
-  if (_instance == nullptr) {
-    _instance = new MidiController();
-  }
-  return _instance;
+  static MidiController instance;
+  return &instance;
 }
 
 MidiController::MidiController() {
-  rtmidiin = new RtMidiIn();
-  messages = std::queue<MidiMessage>();
-  lookup = "aAbcCdDefFgG";
-  rtmidiin->setCallback(&midi_event_handler);
-  rtmidiin->ignoreTypes(false, true, true);
+  try {
+    rtmidiin.reset(new RtMidiIn());
+    rtmidiin->setCallback(&midi_event_handler, this);
+    rtmidiin->ignoreTypes(true, true, true);
+  } catch (const RtMidiError &e) {
+    std::cerr << "MIDI is unavailable: " << e.getMessage() << std::endl;
+    rtmidiin.reset();
+  }
 }
 
-void MidiController::Connect(int port) {
-  if (rtmidiin->isPortOpen()) {
-    rtmidiin->closePort();
-  }
-  if (rtmidiin->getPortCount() > port) {
-
+bool MidiController::openPort(unsigned int port, const std::string &name) {
+  Disconnect();
+  try {
     rtmidiin->openPort(port);
-  } else {
-    std::cout << "No midi device found." << std::endl;
+  } catch (const RtMidiError &e) {
+    std::cerr << "Could not open " << name << ": " << e.getMessage()
+              << std::endl;
   }
+  if (!rtmidiin->isPortOpen())
+    return false;
+  _connectedDevice = name;
+  return true;
 }
-void MidiController::onMidiEvent(const MidiMessage& message)
-{
-  emit midiEvent(message);
-}
-void MidiController::midi_event_handler(double deltatime,
-                                        std::vector<unsigned char> *message,
-                                        void *userData) {
-  unsigned int nBytes = message->size();
-  if ((int)message->at(0) == 144) { // key event
-    int key = message->at(1);
 
-    bool pressed = message->at(2) != 0;
-  
-    MidiController::GetInstance()->onMidiEvent(MidiMessage(Note::getNote(key), pressed));
+bool MidiController::Connect(const std::string &device) {
+  if (device.empty())
+    return false;
+  const std::vector<std::string> devices = getDevices();
+  for (size_t i = 0; i < devices.size(); i++) {
+    if (devices[i] == device)
+      return openPort(i, devices[i]);
   }
+  for (size_t i = 0; i < devices.size(); i++) {
+    if (withoutPortNumber(devices[i]) == withoutPortNumber(device))
+      return openPort(i, devices[i]);
+  }
+  return false;
+}
+
+bool MidiController::ConnectDefault() {
+  const std::vector<std::string> devices = getDevices();
+  if (devices.empty())
+    return false;
+  for (size_t i = 0; i < devices.size(); i++) {
+    if (devices[i].find("Midi Through") == std::string::npos)
+      return openPort(i, devices[i]);
+  }
+  return openPort(0, devices[0]);
+}
+
+void MidiController::Disconnect() {
+  if (rtmidiin && rtmidiin->isPortOpen())
+    rtmidiin->closePort();
+  _connectedDevice.clear();
+}
+
+void MidiController::midi_event_handler(double, std::vector<unsigned char> *message,
+                                        void *userData) {
+  if (message->size() < 3)
+    return;
+  // The high nibble is the message type, the low one is the channel.
+  const int type = message->at(0) & 0xF0;
+  const bool noteOn = type == 0x90;
+  const bool noteOff = type == 0x80;
+  if (!noteOn && !noteOff)
+    return;
+
+  // A note on with zero velocity also means the key was released.
+  const bool pressed = noteOn && message->at(2) != 0;
+  emit static_cast<MidiController *>(userData)->midiEvent(
+      MidiMessage(Note::getNote(message->at(1)), pressed));
 }
 
 std::vector<std::string> MidiController::getDevices() {
-
   std::vector<std::string> ret;
-  for (int i = 0; i < rtmidiin->getPortCount(); i++) {
-
-    ret.push_back(rtmidiin->getPortName(i));
+  if (!rtmidiin)
+    return ret;
+  try {
+    const unsigned int count = rtmidiin->getPortCount();
+    for (unsigned int i = 0; i < count; i++)
+      ret.push_back(rtmidiin->getPortName(i));
+  } catch (const RtMidiError &e) {
+    std::cerr << "Could not list MIDI devices: " << e.getMessage() << std::endl;
   }
   return ret;
 }

@@ -1,0 +1,70 @@
+/* Black lacquer, ivory keys. Painted widgets take their colors from src/theme.h */
+QMainWindow, QDialog, QMessageBox {
+    background: #1B1C20;
+}
+QLabel {
+    color: #F1F0EA;
+    font-size: 14px;
+}
+QLabel#lblTitle {
+    font-family: "Georgia", "Noto Serif", "FreeSerif", serif;
+    font-size: 52px;
+}
+QLabel#lblStatus, QLabel#lblHint, QLabel#lblErrorCaption, QLabel#lblPassedCaption {
+    color: #A6A8B0;
+}
+QLabel#lblGoal {
+    font-size: 40px;
+    font-weight: 600;
+}
+QLabel#lblPassed, QLabel#lblError {
+    font-size: 26px;
+    font-weight: 600;
+}
+QLabel#lblPassed { color: #45C48D; }
+QLabel#lblError { color: #F2785C; }
+
+QPushButton {
+    min-height: 22px;
+    min-width: 72px;
+    padding: 8px 18px;
+    border: 1px solid #4A4C55;
+    border-radius: 5px;
+    background: #2A2B31;
+    color: #F1F0EA;
+    font-size: 14px;
+}
+QPushButton:hover { background: #363840; }
+QPushButton:pressed { background: #202126; }
+QPushButton:focus { border-color: #5B8DEF; }
+QPushButton:disabled { color: #74767F; border-color: #33353C; }
+
+QPushButton#btnStart {
+    background: #F1F0EA;
+    border-color: #F1F0EA;
+    color: #1B1C20;
+    font-weight: 600;
+}
+QPushButton#btnStart:hover { background: #FFFFFF; }
+QPushButton#btnStart:pressed { background: #D5D4CD; }
+QPushButton#btnStart:focus { border: 2px solid #5B8DEF; padding: 7px 17px; }
+
+QComboBox {
+    min-height: 22px;
+    padding: 6px 10px;
+    border: 1px solid #4A4C55;
+    border-radius: 5px;
+    background: #2A2B31;
+    color: #F1F0EA;
+    font-size: 14px;
+}
+QComboBox::drop-down { border: none; width: 24px; }
+QComboBox::down-arrow { image: url(:/resources/arrow-down.png); width: 10px; height: 6px; }
+QComboBox:focus { border-color: #5B8DEF; }
+QComboBox:disabled { color: #A6A8B0; }
+QComboBox QAbstractItemView {
+    background: #2A2B31;
+    color: #F1F0EA;
+    selection-background-color: #3D5F9F;
+    selection-color: #FFFFFF;
+}

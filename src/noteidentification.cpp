@@ -1,55 +1,50 @@
 #include "src/noteidentification.h"
-#include "midicontroller.h"
-#include "note.h"
+#include "src/midicontroller.h"
 #include "ui_noteidentification.h"
 
-#include <QImage>
-#include <QPaintEvent>
-#include <QPainter>
-#include <algorithm>
-#include <cstdlib>
-#include <iostream>
-
-#include <QLayout>
-#include <qboxlayout.h>
-#include <qcolor.h>
-#include <qdialog.h>
-#include <qmainwindow.h>
-#include <qnamespace.h>
-#include <qpen.h>
-#include <qpoint.h>
-#include <qwidget.h>
-#include <qwindowdefs.h>
-#include <stdlib.h>
-#include <string>
-#include <thread>
-#include <vector>
 NoteIdentification::NoteIdentification(QWidget *parent)
     : QDialog(parent), _ui(new Ui::NoteIdentification()) {
   _ui->setupUi(this);
   connect(MidiController::GetInstance(), &MidiController::midiEvent, this,
           &NoteIdentification::onMidiEvent);
-  _goal = Note::getRandom();
-      _ui->lblGoal->setText(_goal.getStr());
-
-  _ui->staff->AddNote(_goal,true);
+  setGoal(Note::getRandom());
 }
 NoteIdentification::~NoteIdentification() { delete _ui; }
 
-void NoteIdentification::onMidiEvent(const MidiMessage &message) {
-  Note n = message.note;
-  if(!message.pressed){
+void NoteIdentification::setGoal(const Note &goal) {
+  _goal = goal;
+  _goalPlayed = false;
+  _ui->lblGoal->setText(_goal.getStr());
+  _ui->staff->AddNote(_goal, true);
+  _ui->keyboard->setGoal(_goal.midiId());
+}
 
-  if (n == _goal) {
-    _ui->staff->RemoveNote(_goal, true);
-    _goal = Note::getRandom();
-    _ui->lblGoal->setText(_goal.getStr());
-    _ui->staff->AddNote(_goal, true);
-    success++;
-    _ui->lblPassed->setText(QString("Success:  %1").arg(success));
-  }else {
-    error++;
-    _ui->lblError->setText(QString("Error:  %1").arg(error));
+void NoteIdentification::onMidiEvent(const MidiMessage &message) {
+  const bool isGoal = message.note == _goal;
+
+  if (_goalPlayed) {
+    if (isGoal && !message.pressed) {
+      _ui->staff->RemoveNote(_goal, true);
+      // Never ask for the same note twice in a row, it looks like nothing
+      // happened.
+      Note next = Note::getRandom();
+      while (next == _goal)
+        next = Note::getRandom();
+      setGoal(next);
+    }
+    return;
   }
+  if (!message.pressed)
+    return;
+
+  if (isGoal) {
+    _goalPlayed = true;
+    _successes++;
+    _ui->lblPassed->setText(QString::number(_successes));
+    _ui->lblHint->setText(tr("Correct"));
+  } else {
+    _errors++;
+    _ui->lblError->setText(QString::number(_errors));
+    _ui->lblHint->setText(tr("That was %1, try again").arg(message.note.getStr()));
   }
 }

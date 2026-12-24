@@ -13,15 +13,16 @@ enum Pitch {
   B
 };
 struct Note {
-  Pitch pitch;
-  int octave;
-  Accidental accidental;
+  Pitch pitch = C;
+  int octave = 4;
+  Accidental accidental = NORMAL;
   Note(Pitch p, int o, Accidental accidental);
-  Note(){};
+  Note() {}
 
   QString getStr() const;
-  bool operator==(const Note &other);
-  static Note getNote(int i);
+  bool operator==(const Note &other) const;
+  int midiId() const;
+  static Note getNote(int midiId);
   static Note getRandom();
 };
 

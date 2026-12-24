@@ -1,16 +1,24 @@
 #include "note.h"
-#include <algorithm>
 #include <cctype>
-#include <iostream>
+#include <cstdlib>
 #include <string>
-Note::Note(Pitch p, int o, Accidental accidental = Accidental::NORMAL) {
+Note::Note(Pitch p, int o, Accidental accidental) {
   this->octave = o;
   this->pitch = p;
   this->accidental = accidental;
 }
-bool Note::operator==(const Note &other) {
+bool Note::operator==(const Note &other) const {
   return this->octave == other.octave && this->pitch == other.pitch &&
          this->accidental == other.accidental;
+}
+int Note::midiId() const {
+  static const int semitones[] = {0, 2, 4, 5, 7, 9, 11};
+  int id = (octave + 1) * 12 + semitones[pitch];
+  if (accidental == SHARP)
+    id++;
+  if (accidental == FLAT)
+    id--;
+  return id;
 }
 Note Note::getNote(int midiId) {
 

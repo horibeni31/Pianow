@@ -1,34 +1,39 @@
-#include "mainwindow.h"
-#include "midicontroller.h"
+#include "src/mainwindow.h"
+#include "src/midicontroller.h"
+#include "src/noteidentification.h"
+#include "src/settings.h"
+#include "src/settingsdialog.h"
 #include "ui_mainwindow.h"
 
-#include "src/settingsdialog.h"
-#include "src/noteidentification.h"
-#include <cstdlib>
-MainWindow::MainWindow(QWidget* parent):_ui(new Ui::MainWindow()) {
+MainWindow::MainWindow(QWidget *parent)
+    : QMainWindow(parent), _ui(new Ui::MainWindow()) {
   _ui->setupUi(this);
 
-MidiController::GetInstance()->Connect(0);
+  MidiController *midi = MidiController::GetInstance();
+  if (!midi->Connect(Settings::getInstance()->midiDevice()))
+    midi->ConnectDefault();
+  updateStatus();
 }
 
-void MainWindow::on_btnSettings_clicked()
-{
+void MainWindow::updateStatus() {
+  const std::string &device = MidiController::GetInstance()->connectedDevice();
+  _ui->lblStatus->setText(
+      device.empty()
+          ? tr("No MIDI device connected. Plug one in, then choose it in Settings.")
+          : tr("Listening to %1").arg(QString::fromStdString(device)));
+}
+
+void MainWindow::on_btnSettings_clicked() {
   SettingsDialog sd(this);
   sd.exec();
-
-}
-void MainWindow::on_btnExit_clicked()
-{
-  exit(0);
+  updateStatus();
 }
 
-void MainWindow::on_btnStart_clicked()
-{
+void MainWindow::on_btnExit_clicked() { close(); }
+
+void MainWindow::on_btnStart_clicked() {
   NoteIdentification nd(this);
   nd.exec();
-
 }
-MainWindow::~MainWindow(){
 
-  delete _ui;
-}
+MainWindow::~MainWindow() { delete _ui; }

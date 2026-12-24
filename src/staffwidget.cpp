@@ -1,130 +1,156 @@
 #include "src/staffwidget.h"
-#include "midicontroller.h"
-#include "midimessage.h"
+#include "src/midicontroller.h"
+#include "src/theme.h"
 #include "ui_staffwidget.h"
-#include <algorithm>
-#include <iostream>
-
 #include <QPainter>
-#include <qbrush.h>
-#include <qcolor.h>
-#include <qevent.h>
-#include <qimage.h>
-#include <qnamespace.h>
-#include <qpen.h>
-#include <qsize.h>
-#include <qwidget.h>
-#include <qwindowdefs.h>
-#include <vector>
+#include <algorithm>
+
+namespace {
+// Notes are placed by "step": the number of white keys above C0. Every step is
+// half a gap on the staff, lines are the even steps around middle C.
+int stepOf(const Note &n) { return n.octave * 7 + n.pitch; }
+
+const int TOP_STEP = 57;   // just above C8
+const int GAPS = 28;       // visible height, down to below A0
+const int MIDDLE_C = 28;
+const int TREBLE_TOP = 38; // F5
+const int TREBLE_MIDDLE = 34;
+const int BASS_MIDDLE = 22;
+const int BASS_BOTTOM = 18; // G2
+
+bool contains(const std::vector<Note> &notes, const Note &n) {
+  return std::find(notes.begin(), notes.end(), n) != notes.end();
+}
+
+// Scales the image first: QPainter alone leaves jagged edges when shrinking
+// this much.
+void drawClef(QPainter &painter, const QImage &image, const QPointF &topLeft,
+              double height) {
+  const QSizeF size(height * image.width() / image.height(), height);
+  const QImage scaled = image.scaled(
+      (size * painter.device()->devicePixelRatioF()).toSize(),
+      Qt::IgnoreAspectRatio, Qt::SmoothTransformation);
+  painter.drawImage(QRectF(topLeft, size), scaled);
+}
+} // namespace
 
 StaffWidget::StaffWidget(QWidget *parent)
     : QWidget(parent), _ui(new Ui::StaffWidget()) {
   _ui->setupUi(this);
-  MidiController *instance = MidiController::GetInstance();
-  connect(instance, &MidiController::midiEvent, this,
+  connect(MidiController::GetInstance(), &MidiController::midiEvent, this,
           &StaffWidget::onMidiEvent);
   this->treble = QImage(":/resources/treble.png");
   this->bass = QImage(":/resources/bass.png");
 }
 StaffWidget::~StaffWidget() { delete _ui; }
-void StaffWidget::paintEvent(QPaintEvent *event) {
+
+double StaffWidget::noteY(int step) const {
+  return (TOP_STEP - step) * _gap / 2;
+}
+
+void StaffWidget::paintEvent(QPaintEvent *) {
   QPainter painter(this);
-  int starty = 7 * _gap / 2 * 3 - _gap;
-  painter.drawImage(QRect(0, starty-_gap, _gap * 2, _gap * 6), treble);
-  painter.drawImage(QRect(0, starty+_gap * 6, _gap * 2, _gap * 3.5), bass);
-  for (int i = 0; i < 11; i++) {
-    if (i == 5) // skip line for middle c
-      continue;
-    painter.drawLine(0, starty + _gap * i, geometry().width(),
-                     starty + _gap * i);
-  }
+  painter.setRenderHint(QPainter::Antialiasing);
+  painter.setRenderHint(QPainter::SmoothPixmapTransform);
+  _gap = double(height()) / GAPS;
 
   painter.setPen(Qt::NoPen);
-  painter.setBrush(QBrush(Qt::black, Qt::SolidPattern));
-  // draw fix notes
-  for (int i = 0; i < fixNotes.size(); i++)
-    drawNote(fixNotes[i], painter);
+  painter.setBrush(Theme::PAPER);
+  painter.drawRoundedRect(rect(), 6, 6);
 
-  // draw pressed notes
-  for (int i = 0; i < pressedNotes.size(); i++) {
-    if (std::find(fixNotes.begin(), fixNotes.end(), pressedNotes[i]) !=
-        fixNotes.end()) {
-      drawNote(pressedNotes[i], painter, Qt::green);
-    } else {
-      drawNote(pressedNotes[i], painter, Qt::red);
-    }
+  const double left = _gap * 1.5;
+  const double right = width() - _gap * 1.5;
+  painter.setPen(QPen(Theme::STAFF_LINE, qMax(1.0, _gap / 14)));
+  for (int step = BASS_BOTTOM; step <= TREBLE_TOP; step += 2) {
+    if (step != MIDDLE_C)
+      painter.drawLine(QPointF(left, noteY(step)), QPointF(right, noteY(step)));
+  }
+  for (double x : {left, right})
+    painter.drawLine(QPointF(x, noteY(TREBLE_TOP)),
+                     QPointF(x, noteY(BASS_BOTTOM)));
+
+  // The treble clef curls around the G line, the bass clef's dots surround the
+  // F line.
+  const double trebleHeight = _gap * 7;
+  drawClef(painter, treble,
+           QPointF(left + _gap * 0.7, noteY(32) - trebleHeight * 0.65),
+           trebleHeight);
+  const double bassHeight = _gap * 3.6;
+  drawClef(painter, bass,
+           QPointF(left + _gap * 0.6, noteY(24) - bassHeight * 0.31),
+           bassHeight);
+
+  const double x = width() / 2.0;
+  for (const Note &n : fixNotes)
+    drawNote(n, painter, x, contains(pressedNotes, n) ? Theme::CORRECT : Theme::INK);
+  // Wrong notes go beside the goal, so they can't cover it.
+  for (const Note &n : pressedNotes) {
+    if (!contains(fixNotes, n))
+      drawNote(n, painter, x + _gap * 3.5, Theme::WRONG);
   }
 }
 
-void StaffWidget::drawNote(Note n, QPainter &painter, Qt::GlobalColor color) {
-  int middleCpos = 14 * _gap;
-  int notePos = _staffHeight - (n.pitch * _gap / 2 + n.octave * 7 * _gap / 2);
+void StaffWidget::drawNote(const Note &n, QPainter &painter, double x,
+                           const QColor &color) {
+  const int step = stepOf(n);
+  const double y = noteY(step);
 
-  painter.setPen(QPen(Qt::black, _gap / 10));
-  painter.drawLine(_gap * 4 + _gap * 1.2 - _gap / 20, notePos + _gap / 2,
-                   _gap * 4 + _gap * 1.2 - _gap / 20,
-                   notePos + _gap - 3 * _gap);
+  // ledger lines
+  painter.setPen(QPen(Theme::INK, qMax(1.0, _gap / 12)));
+  auto ledger = [&](int s) {
+    painter.drawLine(QPointF(x - _gap, noteY(s)), QPointF(x + _gap, noteY(s)));
+  };
+  for (int s = TREBLE_TOP + 2; s <= step; s += 2)
+    ledger(s);
+  for (int s = BASS_BOTTOM - 2; s >= step; s -= 2)
+    ledger(s);
+  if (step == MIDDLE_C)
+    ledger(step);
 
+  // The stem points towards the middle of the staff.
+  const bool stemDown =
+      step >= MIDDLE_C ? step >= TREBLE_MIDDLE : step >= BASS_MIDDLE;
+  const double side = stemDown ? -1 : 1;
+  painter.setPen(QPen(color, qMax(1.2, _gap / 9)));
+  painter.drawLine(QPointF(x + side * _gap * 0.56, y),
+                   QPointF(x + side * _gap * 0.56, y - side * _gap * 3.3));
+
+  painter.save();
+  painter.translate(x, y);
+  painter.rotate(-18);
   painter.setPen(Qt::NoPen);
-  painter.setBrush(QBrush(color, Qt::SolidPattern));
-  painter.drawEllipse(_gap * 4, notePos, 1.2 * _gap, _gap);
-  painter.setPen(Qt::PenStyle::SolidLine);
-  QFont font;
-  font.setPixelSize(_gap);
-  painter.setFont(font);
-  if (n.accidental == Accidental::SHARP)
-    painter.drawText(_gap * 4 - _gap, notePos + _gap, "#");
-  if (n.accidental == Accidental::FLAT)
-    painter.drawText(_gap * 4 - _gap, notePos + _gap, "b");
+  painter.setBrush(color);
+  painter.drawEllipse(QPointF(0, 0), _gap * 0.64, _gap * 0.46);
+  painter.restore();
 
-  // draw lower ledger lines
-  for (int i = middleCpos + 6 * _gap; i <= notePos; i += _gap) {
-
-    painter.drawLine(_gap * 4 - _gap / 2, i + _gap / 2,
-                     +_gap * 4 + 3 * _gap / 2, i + _gap / 2);
+  if (n.accidental != Accidental::NORMAL) {
+    QFont font = painter.font();
+    font.setPixelSize(qMax(1, int(_gap * 1.7)));
+    painter.setFont(font);
+    painter.setPen(color);
+    painter.drawText(QRectF(x - _gap * 2.4, y - _gap * 1.5, _gap * 1.5, _gap * 3),
+                     Qt::AlignCenter,
+                     QChar(n.accidental == Accidental::SHARP ? 0x266F : 0x266D));
   }
-  // draw upper ledger lines
-  for (int i = middleCpos - 6 * _gap; i >= notePos; i -= _gap) {
-
-    painter.drawLine(_gap * 4 - _gap / 2, i + _gap / 2, _gap * 4 + 3 * _gap / 2,
-                     i + _gap / 2);
-  }
-  // // draw ledger line for middle c
-  if (notePos == middleCpos)
-    painter.drawLine(_gap * 4 - _gap / 2, middleCpos + _gap / 2,
-                     _gap * 4 + 3 * _gap / 2, middleCpos + _gap / 2);
 }
-void StaffWidget::resizeEvent(QResizeEvent *event) {
-  _gap = geometry().height() / (7 * 8 / 2); // 52 white keys
-  _staffHeight = (7 * 8) * _gap / 2;        // 52 white keys
 
-  update();
-}
 void StaffWidget::onMidiEvent(const MidiMessage &message) {
-  if (message.pressed) {
-      std::cout << message.note.getStr().toStdString() << std::endl;
-
+  if (message.pressed)
     AddNote(message.note);
-  } else {
+  else
     RemoveNote(message.note);
-  }
 }
-void StaffWidget::AddNote(Note n, bool fixed) {
-  if (!fixed) {
 
-    this->pressedNotes.push_back(n);
-  } else {
-    this->fixNotes.push_back(n);
-  }
+void StaffWidget::AddNote(Note n, bool fixed) {
+  std::vector<Note> &notes = fixed ? fixNotes : pressedNotes;
+  if (!contains(notes, n))
+    notes.push_back(n);
   update();
 }
-void StaffWidget::RemoveNote(Note n, bool fixed) {
-  if (!fixed) {
-    this->pressedNotes.erase(
-        std::find(pressedNotes.begin(), pressedNotes.end(), n));
-  } else {
-    this->fixNotes.erase(std::find(fixNotes.begin(), fixNotes.end(), n));
-  }
 
+void StaffWidget::RemoveNote(Note n, bool fixed) {
+  // The note may be missing: a key held since before this widget existed.
+  std::vector<Note> &notes = fixed ? fixNotes : pressedNotes;
+  notes.erase(std::remove(notes.begin(), notes.end(), n), notes.end());
   update();
 }

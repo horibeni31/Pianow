@@ -1,33 +1,32 @@
 #ifndef NOTE_IDENTIFICATION_H
 #define NOTE_IDENTIFICATION_H
-#include "midimessage.h"
-#include "note.h"
+#include "src/midimessage.h"
+#include "src/note.h"
 #include <QDialog>
-#include <QMainWindow>
-#include <QObject>
-#include <QPushButton>
-#include <cstddef>
-#include <qdialog.h>
-#include <qimage.h>
-#include <qwidget.h>
-#include <vector>
+
 namespace Ui {
 class NoteIdentification;
 }
+
 class NoteIdentification : public QDialog {
-
-private:
-  Ui::NoteIdentification *_ui;
-  Note _goal;
-  int error = 0;
-  int success = 0;
-
+  Q_OBJECT
 public:
   NoteIdentification(QWidget *parent = nullptr);
   ~NoteIdentification();
 
 private slots:
   void onMidiEvent(const MidiMessage &message);
+
+private:
+  void setGoal(const Note &goal);
+
+  Ui::NoteIdentification *_ui;
+  Note _goal;
+  // The goal has been played and its key is still down. The next goal is shown
+  // once it's released.
+  bool _goalPlayed = false;
+  int _errors = 0;
+  int _successes = 0;
 };
 
 #endif

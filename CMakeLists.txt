@@ -10,7 +10,6 @@ add_subdirectory(rtmidi)
 set(CMAKE_AUTOMOC ON)
 set(CMAKE_AUTOUIC ON)
 set(CMAKE_AUTORCC ON)
-set(CMAKE_PREFIX_PATH "/usr/bin")
 if(CMAKE_VERSION VERSION_LESS "3.7.0")
   set(CMAKE_INCLUDE_CURRENT_DIR ON)
 endif()
@@ -26,6 +25,8 @@ add_executable(Pianow
   src/staffwidget.cpp
   src/staffwidget.h
   src/staffwidget.ui
+  src/keyboardwidget.cpp
+  src/keyboardwidget.h
   src/main.cpp
   src/mainwindow.cpp
   src/mainwindow.h
@@ -39,6 +40,8 @@ add_executable(Pianow
   src/noteidentification.cpp
   src/noteidentification.h
   src/noteidentification.ui
+  src/theme.cpp
+  src/theme.h
   resources.qrc
 )
 target_include_directories(Pianow PUBLIC src)

@@ -1,23 +1,17 @@
-#ifndef SETTIGNS_H
-#define SETTIGNS_H
+#ifndef SETTINGS_H
+#define SETTINGS_H
 #include <string>
-class Settings
-{
-public:
-    static Settings* getInstance();
-private:
-    Settings();
-    static Settings* _instance;
 
-
+// User preferences, kept between runs.
+class Settings {
 public:
-    const std::string& midiDevice() const;
-    void setMidiDevice(const std::string & device);
+  static Settings *getInstance();
+
+  std::string midiDevice() const;
+  void setMidiDevice(const std::string &device);
 
 private:
-    std::string _midiDevice;
-
-
+  Settings() {}
 };
 
 #endif
