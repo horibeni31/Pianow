@@ -10,8 +10,8 @@ class KeyboardWidget : public QWidget {
 public:
   KeyboardWidget(QWidget *parent = nullptr);
 
-  // With a goal set, held keys are colored as right or wrong.
-  void setGoal(int midiId);
+  // With goal keys set, held keys are colored as right or wrong.
+  void setGoal(const std::set<int> &midiIds);
 
   QSize sizeHint() const override;
 
@@ -25,7 +25,7 @@ private:
   QColor pressedColor(int midiId) const;
 
   std::set<int> _pressed;
-  int _goal = -1;
+  std::set<int> _goal;
 };
 
 #endif

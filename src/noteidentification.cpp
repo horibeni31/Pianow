@@ -16,7 +16,7 @@ void NoteIdentification::setGoal(const Note &goal) {
   _goalPlayed = false;
   _ui->lblGoal->setText(_goal.getStr());
   _ui->staff->AddNote(_goal, true);
-  _ui->keyboard->setGoal(_goal.midiId());
+  _ui->keyboard->setGoal({_goal.midiId()});
 }
 
 void NoteIdentification::onMidiEvent(const MidiMessage &message) {

@@ -1,7 +1,8 @@
 # Pianow
 
 Pianow helps you learn to read sheet music. It shows a note on the staff, you
-play it on your MIDI piano, and it tells you whether you got it right.
+play it on your MIDI piano, and it tells you whether you got it right. It can
+also quiz you on chords, and name the ones you play.
 
 ![Practice screen: a target note on the staff, with wrong keys marked in red](docs/practice.png)
 
@@ -57,8 +58,13 @@ Open `CMakeLists.txt` in Qt Creator, then build and run the project.
    is listening to, and its keyboard lights up as you play.
 2. If it's the wrong device, choose another one in **Settings**. Pianow
    remembers your choice.
-3. Select **Start practice** and play the note shown. The next one appears when
+3. Select **Practice notes** and play the note shown. The next one appears when
    you release the correct key.
+4. Select **Practice chords** to do the same with major and minor chords. Hold
+   all the notes shown at once, then release them to get the next chord.
+
+The home screen also names the chord you are holding, such as `Am7` or `C/E`. It
+knows major, minor, diminished, augmented, suspended and seventh chords.
 
 ## Using Pianow with Synthesia
 

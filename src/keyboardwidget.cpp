@@ -19,8 +19,8 @@ KeyboardWidget::KeyboardWidget(QWidget *parent) : QWidget(parent) {
 
 QSize KeyboardWidget::sizeHint() const { return QSize(WHITE_KEYS * 14, 96); }
 
-void KeyboardWidget::setGoal(int midiId) {
-  _goal = midiId;
+void KeyboardWidget::setGoal(const std::set<int> &midiIds) {
+  _goal = midiIds;
   update();
 }
 
@@ -33,9 +33,9 @@ void KeyboardWidget::onMidiEvent(const MidiMessage &message) {
 }
 
 QColor KeyboardWidget::pressedColor(int midiId) const {
-  if (_goal < 0)
+  if (_goal.empty())
     return Theme::PRESSED;
-  return midiId == _goal ? Theme::CORRECT : Theme::WRONG;
+  return _goal.count(midiId) ? Theme::CORRECT : Theme::WRONG;
 }
 
 void KeyboardWidget::paintEvent(QPaintEvent *) {

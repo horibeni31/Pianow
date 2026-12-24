@@ -36,7 +36,7 @@ Note Note::getRandom() {
 
   return Note((Pitch)(rand() % 7), 4, Accidental::NORMAL);
 }
-QString Note::getStr() const {
+QString Note::name() const {
   QString ret;
   switch (pitch) {
 
@@ -73,5 +73,6 @@ QString Note::getStr() const {
   default:
     break;
   }
-  return ret + std::to_string(octave).c_str();
+  return ret;
 }
+QString Note::getStr() const { return name() + QString::number(octave); }

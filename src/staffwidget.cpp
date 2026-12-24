@@ -19,7 +19,10 @@ const int BASS_MIDDLE = 22;
 const int BASS_BOTTOM = 18; // G2
 
 bool contains(const std::vector<Note> &notes, const Note &n) {
-  return std::find(notes.begin(), notes.end(), n) != notes.end();
+  // Compares keys: a goal's Eb is played as a D#.
+  return std::any_of(notes.begin(), notes.end(), [&](const Note &other) {
+    return other.midiId() == n.midiId();
+  });
 }
 
 // Scales the image first: QPainter alone leaves jagged edges when shrinking
@@ -81,17 +84,55 @@ void StaffWidget::paintEvent(QPaintEvent *) {
            bassHeight);
 
   const double x = width() / 2.0;
-  for (const Note &n : fixNotes)
-    drawNote(n, painter, x, contains(pressedNotes, n) ? Theme::CORRECT : Theme::INK);
+  drawFixNotes(painter, x);
   // Wrong notes go beside the goal, so they can't cover it.
   for (const Note &n : pressedNotes) {
-    if (!contains(fixNotes, n))
-      drawNote(n, painter, x + _gap * 3.5, Theme::WRONG);
+    if (contains(fixNotes, n))
+      continue;
+    drawStem(stepOf(n), stepOf(n), painter, x + _gap * 3.5, Theme::WRONG);
+    drawNote(n, painter, x + _gap * 3.5, Theme::WRONG);
   }
 }
 
-void StaffWidget::drawNote(const Note &n, QPainter &painter, double x,
+void StaffWidget::drawFixNotes(QPainter &painter, double x) {
+  if (fixNotes.empty())
+    return;
+  int low = stepOf(fixNotes.front());
+  int high = low;
+  bool allPressed = true;
+  for (const Note &n : fixNotes) {
+    low = std::min(low, stepOf(n));
+    high = std::max(high, stepOf(n));
+    allPressed = allPressed && contains(pressedNotes, n);
+  }
+  drawStem(low, high, painter, x, allPressed ? Theme::CORRECT : Theme::INK);
+
+  // Every other accidental moves aside, neighbouring ones would overlap.
+  bool shift = false;
+  for (const Note &n : fixNotes) {
+    drawNote(n, painter, x,
+             contains(pressedNotes, n) ? Theme::CORRECT : Theme::INK,
+             shift ? _gap : 0);
+    if (n.accidental != Accidental::NORMAL)
+      shift = !shift;
+  }
+}
+
+void StaffWidget::drawStem(int low, int high, QPainter &painter, double x,
                            const QColor &color) {
+  // The stem points towards the middle of the staff.
+  const int middle = low >= MIDDLE_C ? TREBLE_MIDDLE : BASS_MIDDLE;
+  const bool stemDown = low + high >= 2 * middle;
+  const double side = stemDown ? -1 : 1;
+  painter.setPen(QPen(color, qMax(1.2, _gap / 9)));
+  painter.drawLine(
+      QPointF(x + side * _gap * 0.56, noteY(stemDown ? high : low)),
+      QPointF(x + side * _gap * 0.56,
+              noteY(stemDown ? low : high) - side * _gap * 3.3));
+}
+
+void StaffWidget::drawNote(const Note &n, QPainter &painter, double x,
+                           const QColor &color, double accidentalShift) {
   const int step = stepOf(n);
   const double y = noteY(step);
 
@@ -107,14 +148,6 @@ void StaffWidget::drawNote(const Note &n, QPainter &painter, double x,
   if (step == MIDDLE_C)
     ledger(step);
 
-  // The stem points towards the middle of the staff.
-  const bool stemDown =
-      step >= MIDDLE_C ? step >= TREBLE_MIDDLE : step >= BASS_MIDDLE;
-  const double side = stemDown ? -1 : 1;
-  painter.setPen(QPen(color, qMax(1.2, _gap / 9)));
-  painter.drawLine(QPointF(x + side * _gap * 0.56, y),
-                   QPointF(x + side * _gap * 0.56, y - side * _gap * 3.3));
-
   painter.save();
   painter.translate(x, y);
   painter.rotate(-18);
@@ -128,7 +161,7 @@ void StaffWidget::drawNote(const Note &n, QPainter &painter, double x,
     font.setPixelSize(qMax(1, int(_gap * 1.7)));
     painter.setFont(font);
     painter.setPen(color);
-    painter.drawText(QRectF(x - _gap * 2.4, y - _gap * 1.5, _gap * 1.5, _gap * 3),
+    painter.drawText(QRectF(x - _gap * 2.4 - accidentalShift, y - _gap * 1.5, _gap * 1.5, _gap * 3),
                      Qt::AlignCenter,
                      QChar(n.accidental == Accidental::SHARP ? 0x266F : 0x266D));
   }

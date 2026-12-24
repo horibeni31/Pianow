@@ -19,6 +19,9 @@ struct Note {
   Note(Pitch p, int o, Accidental accidental);
   Note() {}
 
+  // Without the octave, such as "C#".
+  QString name() const;
+  // With the octave, such as "C#4".
   QString getStr() const;
   bool operator==(const Note &other) const;
   int midiId() const;
