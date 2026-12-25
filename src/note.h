@@ -25,8 +25,9 @@ struct Note {
   QString getStr() const;
   bool operator==(const Note &other) const;
   int midiId() const;
+  // Position on the staff: the number of white keys above C0.
+  int step() const { return octave * 7 + pitch; }
   static Note getNote(int midiId);
-  static Note getRandom();
 };
 
 #endif

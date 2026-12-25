@@ -1,5 +1,5 @@
 #include "src/chord.h"
-#include <cstdlib>
+#include <algorithm>
 
 namespace {
 struct Interval {
@@ -11,7 +11,6 @@ struct Quality {
   std::vector<Interval> intervals;
 };
 
-// getRandom() relies on major and minor being the first two.
 const std::vector<Quality> QUALITIES = {
     {"", {{0, 0}, {2, 4}, {4, 7}}},
     {"m", {{0, 0}, {2, 3}, {4, 7}}},
@@ -81,34 +80,69 @@ QString Chord::identify(const std::set<int> &midiIds) {
       if (expected != pitchClasses)
         continue;
 
-      const Chord chord(spellRoot(rootClass, QUALITIES[i]), int(i));
-      if (rootClass == bass)
-        return chord.getStr();
-      for (const Note &note : chord.notes()) {
-        if (note.midiId() % 12 == bass)
-          return chord.getStr() + "/" + note.name();
+      const Note root = spellRoot(rootClass, QUALITIES[i]);
+      const std::vector<Interval> &intervals = QUALITIES[i].intervals;
+      for (size_t j = 0; j < intervals.size(); j++) {
+        if ((rootClass + intervals[j].semitones) % 12 == bass)
+          return Chord(root, int(i), int(j)).getStr();
       }
     }
   }
   return QString();
 }
 
-Chord Chord::getRandom() { return Chord(Note::getRandom(), rand() % 2); }
+std::vector<Chord> Chord::all(Level level, const Key &key, bool chromatic,
+                              int lowestStep) {
+  // Diminished, half-diminished and the like are only asked where they occur
+  // naturally in the key.
+  const std::set<QString> common = {"", "m", "7", "maj7", "m7"};
+  const std::set<QString> natural = {"", "m", "dim", "7", "maj7", "m7", "m7b5"};
+
+  std::vector<Chord> ret;
+  for (size_t quality = 0; quality < QUALITIES.size(); quality++) {
+    const QString suffix = QUALITIES[quality].suffix;
+    const int size = int(QUALITIES[quality].intervals.size());
+    if (!natural.count(suffix) || (size > 3 && level < SEVENTHS))
+      continue;
+    for (int inversion = 0; inversion < (level < INVERSIONS ? 1 : size);
+         inversion++) {
+      const int bassDegree = QUALITIES[quality].intervals[inversion].degree;
+      for (int step = lowestStep; step < lowestStep + 7; step++) {
+        const Chord chord(key.noteAt(step - bassDegree), int(quality),
+                          inversion);
+        const std::vector<Note> notes = chord.notes();
+        const bool inKey =
+            std::all_of(notes.begin(), notes.end(),
+                        [&](const Note &n) { return key.contains(n); });
+        if (inKey || (chromatic && common.count(suffix) &&
+                      !chord.needsDoubleAccidental()))
+          ret.push_back(chord);
+      }
+    }
+  }
+  return ret;
+}
 
 std::vector<Note> Chord::notes() const {
   std::vector<Note> ret;
   for (const Interval &interval : QUALITIES[_quality].intervals)
     ret.push_back(above(_root, interval));
+  for (int i = 0; i < _inversion; i++)
+    ret[i].octave++;
+  std::rotate(ret.begin(), ret.begin() + _inversion, ret.end());
   return ret;
 }
 
-std::set<int> Chord::midiIds() const {
-  std::set<int> ret;
-  for (const Note &note : notes())
-    ret.insert(note.midiId());
-  return ret;
+bool Chord::needsDoubleAccidental() const {
+  // above() falls back to another letter for those.
+  for (const Interval &interval : QUALITIES[_quality].intervals) {
+    if (above(_root, interval).step() != _root.step() + interval.degree)
+      return true;
+  }
+  return false;
 }
 
 QString Chord::getStr() const {
-  return _root.name() + QUALITIES[_quality].suffix;
+  const QString name = _root.name() + QUALITIES[_quality].suffix;
+  return _inversion ? name + "/" + notes().front().name() : name;
 }

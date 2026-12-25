@@ -1,6 +1,5 @@
 #include "note.h"
 #include <cctype>
-#include <cstdlib>
 #include <string>
 Note::Note(Pitch p, int o, Accidental accidental) {
   this->octave = o;
@@ -31,10 +30,6 @@ Note Note::getNote(int midiId) {
   note.accidental =
       (int)(lookup[midiId % 12]) < 97 ? Accidental::SHARP : Accidental::NORMAL;
   return note;
-}
-Note Note::getRandom() {
-
-  return Note((Pitch)(rand() % 7), 4, Accidental::NORMAL);
 }
 QString Note::name() const {
   QString ret;

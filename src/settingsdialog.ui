@@ -7,7 +7,7 @@
     <x>0</x>
     <y>0</y>
     <width>420</width>
-    <height>170</height>
+    <height>470</height>
    </rect>
   </property>
   <property name="minimumSize">
@@ -44,6 +44,90 @@
    </item>
    <item>
     <widget class="QComboBox" name="comboBox"/>
+   </item>
+   <item>
+    <widget class="QLabel" name="lblStaff">
+     <property name="text">
+      <string>Staff</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QComboBox" name="cmbStaff">
+     <item>
+      <property name="text">
+       <string>Treble</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Bass</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Both</string>
+      </property>
+     </item>
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="lblKey">
+     <property name="text">
+      <string>Key</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QComboBox" name="cmbKey">
+    </widget>
+   </item>
+   <item>
+    <widget class="QLabel" name="lblChords">
+     <property name="text">
+      <string>Chords</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QComboBox" name="cmbChords">
+     <item>
+      <property name="text">
+       <string>Triads</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Triads and inversions</string>
+      </property>
+     </item>
+     <item>
+      <property name="text">
+       <string>Triads, inversions and seventh chords</string>
+      </property>
+     </item>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="chkWide">
+     <property name="text">
+      <string>Notes beyond the staff, from C2 to C6</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="chkChromatic">
+     <property name="text">
+      <string>Notes and chords outside the key</string>
+     </property>
+    </widget>
+   </item>
+   <item>
+    <widget class="QCheckBox" name="chkNames">
+     <property name="text">
+      <string>Show the name before playing</string>
+     </property>
+    </widget>
    </item>
    <item>
     <spacer name="sp6">

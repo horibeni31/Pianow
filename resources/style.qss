@@ -17,7 +17,7 @@ QLabel#lblGoal, QLabel#lblChord {
     font-size: 40px;
     font-weight: 600;
 }
-QLabel#lblPassed, QLabel#lblError {
+QLabel#lblPassed, QLabel#lblError, QLabel#lblSong {
     font-size: 26px;
     font-weight: 600;
 }
@@ -39,15 +39,15 @@ QPushButton:pressed { background: #202126; }
 QPushButton:focus { border-color: #5B8DEF; }
 QPushButton:disabled { color: #74767F; border-color: #33353C; }
 
-QPushButton#btnStart {
+QPushButton#btnStart, QPushButton#btnPlay {
     background: #F1F0EA;
     border-color: #F1F0EA;
     color: #1B1C20;
     font-weight: 600;
 }
-QPushButton#btnStart:hover { background: #FFFFFF; }
-QPushButton#btnStart:pressed { background: #D5D4CD; }
-QPushButton#btnStart:focus { border: 2px solid #5B8DEF; padding: 7px 17px; }
+QPushButton#btnStart:hover, QPushButton#btnPlay:hover { background: #FFFFFF; }
+QPushButton#btnStart:pressed, QPushButton#btnPlay:pressed { background: #D5D4CD; }
+QPushButton#btnStart:focus, QPushButton#btnPlay:focus { border: 2px solid #5B8DEF; padding: 7px 17px; }
 
 QComboBox {
     min-height: 22px;
@@ -67,4 +67,49 @@ QComboBox QAbstractItemView {
     color: #F1F0EA;
     selection-background-color: #3D5F9F;
     selection-color: #FFFFFF;
+}
+
+QCheckBox { color: #F1F0EA; font-size: 14px; spacing: 8px; }
+QCheckBox::indicator {
+    width: 16px;
+    height: 16px;
+    border: 1px solid #74767F;
+    border-radius: 3px;
+    background: #2A2B31;
+}
+QCheckBox::indicator:checked {
+    border-color: #5B8DEF;
+    background: #3D5F9F;
+    image: url(:/resources/check.png);
+}
+QCheckBox::indicator:focus { border-color: #F1F0EA; }
+
+QTableWidget {
+    border: none;
+    background: #1B1C20;
+    color: #F1F0EA;
+    font-size: 14px;
+}
+QHeaderView { background: #1B1C20; }
+QHeaderView::section {
+    border: none;
+    border-bottom: 1px solid #4A4C55;
+    padding: 6px 3px;
+    font-size: 14px;
+    background: #1B1C20;
+    color: #A6A8B0;
+}
+
+QSlider::groove:horizontal {
+    height: 4px;
+    border-radius: 2px;
+    background: #4A4C55;
+}
+QSlider::sub-page:horizontal { border-radius: 2px; background: #5B8DEF; }
+QSlider::handle:horizontal {
+    width: 14px;
+    height: 14px;
+    margin: -5px 0;
+    border-radius: 7px;
+    background: #F1F0EA;
 }

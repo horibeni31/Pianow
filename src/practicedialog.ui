@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <ui version="4.0">
- <class>NoteIdentification</class>
- <widget class="QDialog" name="NoteIdentification">
+ <class>PracticeDialog</class>
+ <widget class="QDialog" name="PracticeDialog">
   <property name="geometry">
    <rect>
     <x>0</x>
@@ -11,7 +11,7 @@
    </rect>
   </property>
   <property name="windowTitle">
-   <string>Note practice – Pianow</string>
+   <string>Pianow</string>
   </property>
   <layout class="QVBoxLayout" name="verticalLayout">
    <property name="spacing">
@@ -66,7 +66,7 @@
          <item>
           <widget class="QLabel" name="lblHint">
            <property name="text">
-            <string>Play this note</string>
+            <string/>
            </property>
           </widget>
          </item>
@@ -191,7 +191,7 @@
   <connection>
    <sender>btnDone</sender>
    <signal>clicked()</signal>
-   <receiver>NoteIdentification</receiver>
+   <receiver>PracticeDialog</receiver>
    <slot>accept()</slot>
   </connection>
  </connections>
