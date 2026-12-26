@@ -1,0 +1,105 @@
+name: Build
+
+# Builds, tests and packages Pianow for Linux and Windows. A version tag such as
+# v1.2.0 also publishes the packages as a release.
+on:
+  push:
+    branches: [master]
+    tags: ["v[0-9]*"]
+  pull_request:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+env:
+  # From the tag, without the v. Other builds aren't released.
+  VERSION: ${{ github.ref_type == 'tag' && github.ref_name || 'v0.0.0-dev' }}
+
+jobs:
+  linux:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      # In a container with an older system, so the packages work there too.
+      - name: Build, test and package
+        run: >
+          docker run --rm -v "$PWD:/src" -w /src ubuntu:22.04
+          packaging/linux.sh "${VERSION#v}"
+      - uses: actions/upload-artifact@v7
+        with:
+          name: linux
+          path: dist/*
+          if-no-files-found: error
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        shell: pwsh
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          submodules: true
+      - name: Install Qt
+        uses: jurplel/install-qt-action@v4.5.0
+        with:
+          version: 5.15.2
+          arch: win64_msvc2019_64
+          cache: true
+      - name: Build
+        run: |
+          $version = $env:VERSION.Substring(1)
+          cmake -S . -B build -A x64 "-DPIANOW_VERSION=$version"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          cmake --build build --config Release --parallel
+      - name: Test
+        run: ctest --test-dir build -C Release --output-on-failure
+      - name: Package
+        run: |
+          $name = "Pianow-$($env:VERSION.Substring(1))-windows-x64"
+          cmake --install build --config Release --prefix "dist/$name"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          windeployqt --release --no-translations --no-compiler-runtime "dist/$name/Pianow.exe"
+          if ($LASTEXITCODE) { exit $LASTEXITCODE }
+          foreach ($file in "Qt5Widgets.dll", "platforms/qwindows.dll", "vcruntime140.dll", "msvcp140.dll") {
+            if (-not (Test-Path "dist/$name/$file")) { throw "$file is missing" }
+          }
+          Compress-Archive "dist/$name" "dist/$name.zip"
+      - name: Check that it starts without Qt installed
+        run: |
+          $env:PATH = "$env:SystemRoot\System32;$env:SystemRoot"
+          Remove-Item Env:QT_PLUGIN_PATH, Env:QT_ROOT_DIR, Env:Qt5_DIR -ErrorAction SilentlyContinue
+          $exe = Get-ChildItem dist -Recurse -Filter Pianow.exe
+          $process = Start-Process $exe.FullName -PassThru
+          if ($process.WaitForExit(5000)) { throw "Pianow exited with status $($process.ExitCode)" }
+          $process.Kill()
+      - uses: actions/upload-artifact@v7
+        with:
+          name: windows
+          path: dist/*.zip
+          if-no-files-found: error
+
+  release:
+    if: github.ref_type == 'tag'
+    needs: [linux, windows]
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          path: dist
+          merge-multiple: true
+      - name: Publish the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+          TAG: ${{ github.ref_name }}
+        run: |
+          options=(--verify-tag --generate-notes --title "Pianow ${TAG#v}")
+          if [[ $TAG == *-* ]]; then options+=(--prerelease); fi
+          gh release create "$TAG" dist/* "${options[@]}"

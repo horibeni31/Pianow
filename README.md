@@ -7,6 +7,18 @@ find hard more often. You can also practice songs from MIDI files.
 
 ![Practice screen: a target note on the staff, with wrong keys marked in red](docs/practice.png)
 
+## Download
+
+Get the latest version from the
+[releases page](https://github.com/horibeni31/Pianow/releases):
+
+- **Windows:** unpack the `.zip` file and run `Pianow.exe`.
+- **Linux:** make the `.AppImage` file executable and run it. On Debian and
+  Ubuntu, you can install the `.deb` file instead:
+  `sudo apt install ./pianow_*.deb`.
+
+To build it yourself, read on.
+
 ## Requirements
 
 - A MIDI piano or keyboard, or a program that sends MIDI, such as
@@ -125,6 +137,19 @@ ctest --test-dir build --output-on-failure
 
 This needs CMake 3.20 or newer. With older versions, run `ctest` in the `build`
 folder.
+
+## Releasing
+
+Push a version tag. GitHub then builds, tests and publishes the packages:
+
+```sh
+git tag v1.0.0
+git push origin v1.0.0
+```
+
+A tag with a suffix, such as `v1.0.0-beta1`, becomes a pre-release. Every pull
+request and push to `master` builds the same packages. They are attached to the
+workflow run, without a release.
 
 ## Using Pianow with Synthesia
 

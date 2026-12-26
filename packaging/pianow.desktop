@@ -1,0 +1,9 @@
+[Desktop Entry]
+Type=Application
+Name=Pianow
+Comment=Learn to read sheet music with your MIDI piano
+Exec=Pianow
+Icon=pianow
+Terminal=false
+Categories=AudioVideo;Audio;Music;
+Keywords=piano;midi;sheet;music;notes;practice;

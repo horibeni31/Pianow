@@ -3,6 +3,7 @@
     <file>resources/arrow-down.png</file>
     <file>resources/check.png</file>
     <file>resources/bass.png</file>
+    <file>resources/icon.png</file>
     <file>resources/style.qss</file>
     <file>resources/treble.png</file>
 </qresource>

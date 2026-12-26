@@ -3,6 +3,7 @@
 #include "src/midimessage.h"
 #include "src/theme.h"
 #include <QApplication>
+#include <QIcon>
 #include <cstdlib>
 #include <ctime>
 
@@ -12,6 +13,9 @@ int main(int argc, char *argv[]) {
   QApplication app(argc, argv);
   QApplication::setOrganizationName("Pianow");
   QApplication::setApplicationName("Pianow");
+  QApplication::setWindowIcon(QIcon(":/resources/icon.png"));
+  // Wayland takes the icon from there instead.
+  QGuiApplication::setDesktopFileName("pianow");
   qRegisterMetaType<MidiMessage>();
   srand(time(NULL));
   Theme::apply(app);
